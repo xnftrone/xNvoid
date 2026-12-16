@@ -1,0 +1,15 @@
+# Build outputs & binaries
+build/
+dist/
+**/bin/
+**/obj/
+
+# IDE & OS artifacts
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
