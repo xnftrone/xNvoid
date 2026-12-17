@@ -23,43 +23,20 @@ public partial class MainWindow : Window
     private const int HOTKEY_TOGGLE_GHOST = 0x9103;    // Alt + Shift + G
     private const int HOTKEY_PANIC_TOGGLE = 0x9104;    // Alt + Shift + R
 
-    // Semantic Card Surfaces & Accent Bars (High-contrast distinct color zoning!)
-    private static readonly SolidColorBrush SurfaceProtected = FrozenBrush("#F0FDF4");
-    private static readonly SolidColorBrush BorderProtected = FrozenBrush("#6EE7B7");
-    private static readonly SolidColorBrush BarProtected = FrozenBrush("#10B981");
+    // Restrained, high-taste industrial light surface tokens
+    private static readonly SolidColorBrush CardNormalBg = FrozenBrush("#FFFFFF");
+    private static readonly SolidColorBrush CardNormalBd = FrozenBrush("#DCE3EE");
 
-    private static readonly SolidColorBrush SurfaceOffline = FrozenBrush("#EEF2FF");
-    private static readonly SolidColorBrush BorderOffline = FrozenBrush("#A5B4FC");
-    private static readonly SolidColorBrush BarOffline = FrozenBrush("#6366F1");
+    private static readonly SolidColorBrush CardActiveBg = FrozenBrush("#F7FEFA");
+    private static readonly SolidColorBrush CardActiveBd = FrozenBrush("#7CE3B3");
 
-    private static readonly SolidColorBrush SurfaceWarning = FrozenBrush("#FFFBEB");
-    private static readonly SolidColorBrush BorderWarning = FrozenBrush("#FCD34D");
-    private static readonly SolidColorBrush BarWarning = FrozenBrush("#F59E0B");
-
-    private static readonly SolidColorBrush SurfaceVisible = FrozenBrush("#FFFFFF");
-    private static readonly SolidColorBrush BorderVisible = FrozenBrush("#D5DFEC");
-    private static readonly SolidColorBrush BarVisible = FrozenBrush("#CBD5E1");
-
-    // Status Pill Palette (High contrast on light cards)
-    private static readonly SolidColorBrush PillEmeraldFg = FrozenBrush("#065F46");
-    private static readonly SolidColorBrush PillEmeraldBg = FrozenBrush("#D1FAE5");
-    private static readonly SolidColorBrush PillEmeraldBd = FrozenBrush("#6EE7B7");
-
-    private static readonly SolidColorBrush PillIndigoFg = FrozenBrush("#3730A3");
-    private static readonly SolidColorBrush PillIndigoBg = FrozenBrush("#E0E7FF");
-    private static readonly SolidColorBrush PillIndigoBd = FrozenBrush("#A5B4FC");
-
-    private static readonly SolidColorBrush PillAmberFg = FrozenBrush("#92400E");
-    private static readonly SolidColorBrush PillAmberBg = FrozenBrush("#FEF3C7");
-    private static readonly SolidColorBrush PillAmberBd = FrozenBrush("#FCD34D");
-
-    private static readonly SolidColorBrush PillSlateFg = FrozenBrush("#475569");
-    private static readonly SolidColorBrush PillSlateBg = FrozenBrush("#F1F5F9");
-    private static readonly SolidColorBrush PillSlateBd = FrozenBrush("#CBD5E1");
+    private static readonly SolidColorBrush CardWarningBd = FrozenBrush("#FCD34D");
 
     private static readonly SolidColorBrush DotEmerald = FrozenBrush("#10B981");
-    private static readonly SolidColorBrush DotCyan = FrozenBrush("#22D3EE");
+    private static readonly SolidColorBrush DotIndigo = FrozenBrush("#6366F1");
+    private static readonly SolidColorBrush DotCyan = FrozenBrush("#0284C7");
     private static readonly SolidColorBrush DotAmber = FrozenBrush("#F59E0B");
+    private static readonly SolidColorBrush DotSlate = FrozenBrush("#CBD5E1");
 
     private readonly StealthController _controller;
     private readonly SelfTrayIcon _selfTray = new();
@@ -129,7 +106,7 @@ public partial class MainWindow : Window
         _selfTray.Attach(_hwnd, _controller.SelfExePath);
         _selfTray.LeftClicked += SummonSelf;
         _selfTray.RightClicked += SummonSelf;
-        SyncHeaderFromSettings();
+        SyncControlsFromSettings();
 
         RegisterGlobalHotkeys();
     }
@@ -184,7 +161,7 @@ public partial class MainWindow : Window
         if (_wmTaskbarCreated != 0 && msg == _wmTaskbarCreated)
         {
             _controller.HandleExplorerRestarted();
-            SyncHeaderFromSettings();
+            SyncControlsFromSettings();
             return 0;
         }
 
@@ -213,7 +190,7 @@ public partial class MainWindow : Window
                 case HOTKEY_PANIC_TOGGLE:
                     var snap = _controller.GetSettingsSnapshot();
                     _controller.SetMasterStealth(!snap.MasterStealthEnabled);
-                    SyncHeaderFromSettings();
+                    SyncControlsFromSettings();
                     TriggerRefreshApps();
                     handled = true;
                     break;
@@ -243,24 +220,27 @@ public partial class MainWindow : Window
     }
 
     // ========================================================================
-    // Header & Global Controls
+    // Left Rail & Self-Camouflage Controls
     // ========================================================================
-    private void SyncHeaderFromSettings()
+    private void SyncControlsFromSettings()
     {
         _syncingUi = true;
         try
         {
             var s = _controller.GetSettingsSnapshot();
             ChkMasterStealth.IsChecked = s.MasterStealthEnabled;
+            MasterLed.Fill = s.MasterStealthEnabled ? DotEmerald : DotAmber;
+
             ChkSelfCapture.IsChecked = s.SelfCaptureExcluded;
             ChkSelfShell.IsChecked = s.SelfHideFromTaskbarAndSwitcher;
             ChkSelfTray.IsChecked = s.SelfHideTrayIcon;
 
             bool selfProtected = s.MasterStealthEnabled && s.SelfCaptureExcluded;
             SelfStatusDot.Fill = selfProtected ? DotCyan : DotAmber;
-            TxtStep3SelfState.Text = selfProtected
-                ? (s.SelfHideFromTaskbarAndSwitcher ? "本台已全隐" : "本台已隐形")
-                : "本台当前可见";
+            StatSelfMode.Text = selfProtected
+                ? (s.SelfHideFromTaskbarAndSwitcher ? "全隐" : "隐形")
+                : "可见";
+            StatSelfMode.Foreground = selfProtected ? DotCyan : DotAmber;
 
             _selfTray.SetVisible(!s.SelfHideTrayIcon || !s.MasterStealthEnabled);
         }
@@ -274,7 +254,7 @@ public partial class MainWindow : Window
     {
         if (_syncingUi) return;
         _controller.SetMasterStealth(ChkMasterStealth.IsChecked == true);
-        SyncHeaderFromSettings();
+        SyncControlsFromSettings();
         TriggerRefreshApps();
     }
 
@@ -290,7 +270,7 @@ public partial class MainWindow : Window
             s.SelfHideFromTaskbarAndSwitcher = selfShell;
             s.SelfHideTrayIcon = selfTray;
         });
-        SyncHeaderFromSettings();
+        SyncControlsFromSettings();
         TriggerRefreshApps();
     }
 
@@ -299,7 +279,7 @@ public partial class MainWindow : Window
     private void OnMaximizeClick(object sender, RoutedEventArgs e)
     {
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        RootFrame.CornerRadius = new CornerRadius(WindowState == WindowState.Maximized ? 0 : 10);
+        RootFrame.CornerRadius = new CornerRadius(WindowState == WindowState.Maximized ? 0 : 11);
     }
 
     private void OnExitAppClick(object sender, RoutedEventArgs e) => Close();
@@ -336,8 +316,8 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "选择需要录屏自动隐身的应用程序 (.exe)",
-            Filter = "Windows 应用程序 (*.exe)|*.exe",
+            Title = "选择应用程序 (.exe)",
+            Filter = "应用程序 (*.exe)|*.exe",
             CheckFileExists = true
         };
         if (dlg.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dlg.FileName))
@@ -423,29 +403,32 @@ public partial class MainWindow : Window
 
     private void ApplySnapshotsToUi(AppGroupSnapshot[] all)
     {
-        SyncHeaderFromSettings();
+        SyncControlsFromSettings();
 
         var nonSelf = all.Where(a => !a.IsSelf).ToArray();
         int hiddenCount = nonSelf.Count(a => a.IsRuleActive || a.Windows.Any(w => w.SingleWindowTargeted));
-        int runningCount = nonSelf.Count(a => a.IsRunning);
+        int ghostCount = nonSelf.Count(a => a.Rule is { Enabled: true, GhostEnabled: true });
+        int totalProtectedWins = nonSelf.Sum(g => g.ProtectedWindowCount);
 
-        TabAll.Content = $"全部 ({nonSelf.Length})";
-        TabHidden.Content = $"🛡️ 隐身保护中 ({hiddenCount})";
-        TabRunning.Content = $"运行中 ({runningCount})";
-        TxtStep1Count.Text = $"保护中 {hiddenCount} 项";
+        CntAll.Text = nonSelf.Length.ToString();
+        CntHidden.Text = hiddenCount.ToString();
+        CntGhost.Text = ghostCount.ToString();
+
+        StatAppsCount.Text = hiddenCount.ToString();
+        StatWinsCount.Text = totalProtectedWins.ToString();
 
         bool anyAdminBlocked = nonSelf.Any(a => a.IsElevated) && !_controller.IsSelfElevated;
         BtnElevate.Visibility = anyAdminBlocked ? Visibility.Visible : Visibility.Collapsed;
 
         string query = BoxSearch.Text.Trim();
         bool onlyHidden = TabHidden.IsChecked == true;
-        bool onlyRunning = TabRunning.IsChecked == true;
+        bool onlyGhost = TabGhost.IsChecked == true;
 
         var filtered = nonSelf.Where(g =>
         {
             if (onlyHidden && !(g.IsRuleActive || g.Windows.Any(w => w.SingleWindowTargeted)))
                 return false;
-            if (onlyRunning && !g.IsRunning)
+            if (onlyGhost && g.Rule is not { Enabled: true, GhostEnabled: true })
                 return false;
             if (!string.IsNullOrEmpty(query))
             {
@@ -488,13 +471,6 @@ public partial class MainWindow : Window
                 _cards.Insert(targetIdx, created);
             }
         }
-
-        int totalProtectedWins = nonSelf.Sum(g => g.ProtectedWindowCount);
-        var settings = _controller.GetSettingsSnapshot();
-        FooterDot.Fill = settings.MasterStealthEnabled ? DotEmerald : DotAmber;
-        TxtFooterSummary.Text = settings.MasterStealthEnabled
-            ? $"守护中：已抹除 {hiddenCount} 个应用 / {totalProtectedWins} 个窗口  ·  退出自动还原"
-            : "总开关已暂停：所有应用当前在录屏中均正常可见";
     }
 
     private static ImageSource? ExtractExeIcon(string path)
@@ -513,14 +489,69 @@ public partial class MainWindow : Window
     }
 
     // ========================================================================
-    // Card User Interaction Handlers
+    // Direct-Manipulation Card Capability Handlers
     // ========================================================================
     private void OnAppStealthToggleClick(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
-        bool want = !vm.IsStealthChecked;
-        _controller.SetAppStealth(vm.ExePath, want, vm.DisplayName);
+        _controller.SetAppStealth(vm.ExePath, !vm.IsStealthChecked, vm.DisplayName);
         TriggerRefreshApps();
+    }
+
+    private void OnCapTaskbarClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
+        _controller.UpdateAppRule(vm.ExePath, r => r.HideTaskbar = !vm.HideTaskbar);
+        TriggerRefreshApps();
+    }
+
+    private void OnCapSwitcherClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
+        _controller.UpdateAppRule(vm.ExePath, r => r.HideSwitcher = !vm.HideSwitcher);
+        TriggerRefreshApps();
+    }
+
+    private void OnCapTrayClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
+        _controller.UpdateAppRule(vm.ExePath, r => r.HideTray = !vm.HideTray);
+        TriggerRefreshApps();
+    }
+
+    private void OnCapMuteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
+        _controller.UpdateAppRule(vm.ExePath, r => r.MuteAudio = !vm.MuteAudio);
+        TriggerRefreshApps();
+    }
+
+    private void OnCapGhostClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
+        bool next = !vm.GhostEnabled;
+        _controller.UpdateAppRule(vm.ExePath, r =>
+        {
+            r.Enabled = true;
+            r.GhostEnabled = next;
+            if (next) r.GhostClickThrough = true;
+            else r.GhostClickThrough = false;
+        });
+        TriggerRefreshApps();
+    }
+
+    private void OnGhostClickThruToggle(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
+        _controller.UpdateAppRule(vm.ExePath, r => r.GhostClickThrough = !vm.GhostClickThrough);
+        TriggerRefreshApps();
+    }
+
+    private void OnGhostOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (sender is not Slider sl || sl.Tag is not AppCardViewModel vm || vm.IsUpdating) return;
+        byte val = (byte)Math.Clamp((int)Math.Round(e.NewValue), 65, 255);
+        _controller.UpdateAppRule(vm.ExePath, r => r.GhostOpacity = val);
     }
 
     private async void OnSummonAppClick(object sender, RoutedEventArgs e)
@@ -544,52 +575,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnRuleSubOptionClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
-        string label = cb.Content?.ToString() ?? "";
-        _controller.UpdateAppRule(vm.ExePath, r =>
-        {
-            if (label.Contains("任务栏")) r.HideTaskbar = cb.IsChecked == true;
-            else if (label.Contains("Alt+Tab")) r.HideSwitcher = cb.IsChecked == true;
-            else if (label.Contains("托盘")) r.HideTray = cb.IsChecked == true;
-            else if (label.Contains("子程序")) r.IncludeFolderCompanions = cb.IsChecked == true;
-            else if (label.Contains("静音")) r.MuteAudio = cb.IsChecked == true;
-        });
-        TriggerRefreshApps();
-    }
-
-    private void OnGhostOptionClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox cb || cb.Tag is not AppCardViewModel vm) return;
-        bool isClickThruBox = cb.ToolTip != null;
-        _controller.UpdateAppRule(vm.ExePath, r =>
-        {
-            r.Enabled = true;
-            if (isClickThruBox)
-            {
-                r.GhostClickThrough = cb.IsChecked == true;
-                if (r.GhostClickThrough) r.GhostEnabled = true;
-            }
-            else
-            {
-                r.GhostEnabled = cb.IsChecked == true;
-                if (!r.GhostEnabled) r.GhostClickThrough = false;
-            }
-        });
-        TriggerRefreshApps();
-    }
-
-    private void OnGhostOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (sender is not Slider sl || sl.Tag is not AppCardViewModel vm || vm.IsUpdating) return;
-        byte val = (byte)Math.Clamp((int)Math.Round(e.NewValue), 65, 255);
-        _controller.UpdateAppRule(vm.ExePath, r =>
-        {
-            r.GhostOpacity = val;
-        });
-    }
-
     private void OnSingleWindowToggleClick(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox cb || cb.Tag is not WindowRowViewModel row) return;
@@ -606,7 +591,7 @@ public partial class MainWindow : Window
     }
 
     // ========================================================================
-    // Live Recorder View Verification Mirror
+    // Right Studio Live Monitor
     // ========================================================================
     private void LoadMonitors()
     {
@@ -627,8 +612,9 @@ public partial class MainWindow : Window
     {
         _mirrorDrawerOpen = !_mirrorDrawerOpen;
         MirrorPanel.Visibility = _mirrorDrawerOpen ? Visibility.Visible : Visibility.Collapsed;
-        ColMirror.Width = _mirrorDrawerOpen ? new GridLength(415) : new GridLength(0);
-        TxtToggleMirror.Text = _mirrorDrawerOpen ? "📺 收起实况监视器" : "📺 展开实况监视器";
+        CenterCaptionBtns.Visibility = _mirrorDrawerOpen ? Visibility.Collapsed : Visibility.Visible;
+        ColMirror.Width = _mirrorDrawerOpen ? new GridLength(346) : new GridLength(0);
+        TxtToggleMirror.Text = _mirrorDrawerOpen ? "收起实况" : "展开实况";
 
         if (_mirrorDrawerOpen && ChkLiveMirror.IsChecked == true)
         {
@@ -644,8 +630,8 @@ public partial class MainWindow : Window
     private void OnLiveMirrorToggleChanged(object sender, RoutedEventArgs e)
     {
         bool live = ChkLiveMirror.IsChecked == true;
-        MirrorRecDot.Fill = live ? DotEmerald : DotAmber;
-        TxtMirrorOverlay.Text = live ? "LIVE · DWM 真实录屏输出" : "已暂停实时采样";
+        MirrorRecDot.Fill = live ? DotEmerald : DotSlate;
+        TxtMirrorOverlay.Text = live ? "DWM LIVE" : "PAUSED";
         if (live && _mirrorDrawerOpen)
         {
             _mirrorTimer.Start();
@@ -664,48 +650,36 @@ public partial class MainWindow : Window
         if (CmbMonitors.SelectedItem is not MonitorDescriptor mon)
             return;
 
-        var bmp = ScreenMirrorService.CapturePreview(mon.Bounds, maxPreviewWidth: 800);
+        var bmp = ScreenMirrorService.CapturePreview(mon.Bounds, maxPreviewWidth: 760);
         if (bmp != null)
         {
             ImgMirror.Source = bmp;
-            TxtMirrorOverlay.Text = $"LIVE · {mon.Bounds.Width}×{mon.Bounds.Height} 录屏输出";
+            TxtMirrorOverlay.Text = $"LIVE · {mon.Bounds.Width}×{mon.Bounds.Height}";
         }
     }
 
     // ========================================================================
-    // ViewModels for Color-Layered Self-Explanatory Cards
+    // Minimalist ViewModels
     // ========================================================================
     internal sealed class WindowRowViewModel
     {
         public nint Handle { get; }
         public string Title { get; }
-        public string TechDetail { get; }
-        public string VerifyText { get; }
-        public Brush VerifyFg { get; }
-        public Brush VerifyBg { get; }
+        public Brush DotBrush { get; }
         public bool IsSingleTargeted { get; }
+        public bool IsWindowStealthed { get; }
         public bool CanToggleSingleWindow { get; }
+        public string PillLabel { get; }
 
         public WindowRowViewModel(WindowSnapshot w, bool wholeAppRuleActive)
         {
             Handle = w.Handle;
             Title = w.Title;
-            TechDetail = $"句柄 0x{w.Handle:X}  ·  PID {w.RealPid}  ·  {(w.IsMinimized ? "已最小化" : "桌面显示中")}";
             IsSingleTargeted = w.SingleWindowTargeted;
+            IsWindowStealthed = wholeAppRuleActive || w.SingleWindowTargeted || w.ExcludedFromCapture;
             CanToggleSingleWindow = !wholeAppRuleActive;
-
-            if (w.ExcludedFromCapture)
-            {
-                VerifyText = w.HiddenFromAltTab ? "✓ 录屏+任务栏已抹除" : "✓ 录屏画面已抹除";
-                VerifyFg = PillEmeraldFg;
-                VerifyBg = PillEmeraldBg;
-            }
-            else
-            {
-                VerifyText = "录屏中可见";
-                VerifyFg = PillSlateFg;
-                VerifyBg = PillSlateBg;
-            }
+            DotBrush = w.ExcludedFromCapture ? DotEmerald : DotSlate;
+            PillLabel = w.ExcludedFromCapture ? "已隐" : "可见";
         }
     }
 
@@ -745,7 +719,7 @@ public partial class MainWindow : Window
         {
             _isExpanded = expanded;
             OnPropertyChanged(nameof(DrawerVisibility));
-            OnPropertyChanged(nameof(ExpandButtonLabel));
+            OnPropertyChanged(nameof(MultiWinButtonLabel));
         }
 
         public string ExePath => _snap.ExePath;
@@ -754,122 +728,72 @@ public partial class MainWindow : Window
         public ImageSource? Icon => _icon;
         public Visibility FallbackIconVisibility => _icon == null ? Visibility.Visible : Visibility.Collapsed;
 
-        public string ArchTag => _snap.Is32Bit ? "32位 x86" : "64位 x64";
-        public Visibility ArchTagVisibility => _snap.IsRunning ? Visibility.Visible : Visibility.Collapsed;
         public Visibility AdminTagVisibility => _snap.IsElevated ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility OfflineBadgeVisibility => (!_snap.IsRunning && _snap.Rule != null) ? Visibility.Visible : Visibility.Collapsed;
 
         public bool IsStealthChecked => _snap.Rule?.Enabled == true;
         public bool CanTogglePrimary => !_snap.IsSelf;
 
-        public string Subtitle
+        public string CompactMeta
         {
             get
             {
-                string winPart = !_snap.IsRunning
-                    ? "尚未启动 — 打开瞬间第 0 帧自动隐身"
-                    : _snap.TotalWindowCount == 0
-                        ? "后台或托盘驻留中（新开窗口即时自动隐身）"
-                        : $"当前 {_snap.TotalWindowCount} 个窗口（已从录屏抹除 {_snap.ProtectedWindowCount} 个）";
-                return $"{_snap.ExeName}   ·   {winPart}";
+                string arch = _snap.IsRunning ? (_snap.Is32Bit ? " · x86" : " · x64") : "";
+                string win = !_snap.IsRunning
+                    ? " · 待启动"
+                    : _snap.TotalWindowCount > 1
+                        ? $" · {_snap.TotalWindowCount} 窗"
+                        : "";
+                return $"{_snap.ExeName}{arch}{win}";
             }
         }
 
-        public string StatusText => _snap.State switch
+        public Brush LedDotBrush => _snap.State switch
         {
-            ProtectionState.Protected => _snap.TotalWindowCount > 0 ? $"🛡️ 已完全隐身 ({_snap.ProtectedWindowCount}窗)" : "🛡️ 后台隐身守护",
-            ProtectionState.SavedOffline => "● 离线布防 (启动即隐)",
-            ProtectionState.AccessDeniedRequiresAdmin => "⚠ 需点右上角提权",
-            ProtectionState.PartialOrPending => _snap.Windows.Any(w => w.SingleWindowTargeted) && !IsStealthChecked
-                ? $"🪟 单窗隐身 ({_snap.ProtectedWindowCount}/{_snap.TotalWindowCount})"
-                : "正在同步...",
-            _ => "录屏可见"
+            ProtectionState.Protected => DotEmerald,
+            ProtectionState.SavedOffline => DotIndigo,
+            ProtectionState.AccessDeniedRequiresAdmin => DotAmber,
+            ProtectionState.PartialOrPending when _snap.ProtectedWindowCount > 0 => DotEmerald,
+            _ => DotSlate
         };
 
-        // Distinct Semantic Card Background, Border & Left Bar Brushes
-        public Brush CardSurfaceBrush => _snap.State switch
-        {
-            ProtectionState.Protected => SurfaceProtected,
-            ProtectionState.SavedOffline => SurfaceOffline,
-            ProtectionState.AccessDeniedRequiresAdmin => SurfaceWarning,
-            ProtectionState.PartialOrPending when _snap.ProtectedWindowCount > 0 => SurfaceProtected,
-            _ => SurfaceVisible
-        };
+        public Brush CardSurfaceBrush => IsStealthChecked || _snap.ProtectedWindowCount > 0 ? CardActiveBg : CardNormalBg;
 
         public Brush CardBorderBrush => _snap.State switch
         {
-            ProtectionState.Protected => BorderProtected,
-            ProtectionState.SavedOffline => BorderOffline,
-            ProtectionState.AccessDeniedRequiresAdmin => BorderWarning,
-            ProtectionState.PartialOrPending when _snap.ProtectedWindowCount > 0 => BorderProtected,
-            _ => BorderVisible
+            ProtectionState.Protected => CardActiveBd,
+            ProtectionState.AccessDeniedRequiresAdmin => CardWarningBd,
+            ProtectionState.PartialOrPending when _snap.ProtectedWindowCount > 0 => CardActiveBd,
+            _ => CardNormalBd
         };
 
-        public Brush LeftAccentBarBrush => _snap.State switch
-        {
-            ProtectionState.Protected => BarProtected,
-            ProtectionState.SavedOffline => BarOffline,
-            ProtectionState.AccessDeniedRequiresAdmin => BarWarning,
-            ProtectionState.PartialOrPending when _snap.ProtectedWindowCount > 0 => BarProtected,
-            _ => BarVisible
-        };
-
-        public Brush StatusFgBrush => _snap.State switch
-        {
-            ProtectionState.Protected => PillEmeraldFg,
-            ProtectionState.SavedOffline => PillIndigoFg,
-            ProtectionState.AccessDeniedRequiresAdmin or ProtectionState.PartialOrPending => PillAmberFg,
-            _ => PillSlateFg
-        };
-
-        public Brush StatusBgBrush => _snap.State switch
-        {
-            ProtectionState.Protected => PillEmeraldBg,
-            ProtectionState.SavedOffline => PillIndigoBg,
-            ProtectionState.AccessDeniedRequiresAdmin or ProtectionState.PartialOrPending => PillAmberBg,
-            _ => PillSlateBg
-        };
-
-        public Brush StatusBorderBrush => _snap.State switch
-        {
-            ProtectionState.Protected => PillEmeraldBd,
-            ProtectionState.SavedOffline => PillIndigoBd,
-            ProtectionState.AccessDeniedRequiresAdmin or ProtectionState.PartialOrPending => PillAmberBd,
-            _ => PillSlateBd
-        };
-
-        // Visual Self-Explanatory Active Layer Chips
-        public Visibility LayerChipsVisibility => (_snap.State == ProtectionState.Protected || IsStealthChecked)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        public Visibility ChipTaskbarVisibility => HideTaskbar ? Visibility.Visible : Visibility.Collapsed;
-        public Visibility ChipSwitcherVisibility => HideSwitcher ? Visibility.Visible : Visibility.Collapsed;
-        public Visibility ChipTrayVisibility => HideTray ? Visibility.Visible : Visibility.Collapsed;
-        public Visibility ChipAudioMuteVisibility => MuteAudio ? Visibility.Visible : Visibility.Collapsed;
-
-        public Visibility GhostBadgeVisibility => (_snap.Rule is { Enabled: true, GhostEnabled: true })
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        public string GhostBadgeText => _snap.Rule is { GhostClickThrough: true }
-            ? $"👻 提词穿透 {GhostOpacityPercent}"
-            : $"👻 悬浮置顶 {GhostOpacityPercent}";
+        public Visibility InlinePillsVisibility => IsStealthChecked ? Visibility.Visible : Visibility.Collapsed;
 
         public Visibility SummonButtonVisibility => (_snap.IsRunning && _snap.TotalWindowCount > 0 && (_snap.IsRuleActive || _snap.ProtectedWindowCount > 0))
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        public string ExpandButtonLabel => _isExpanded ? "收起 ▴" : "精控 ▾";
-        public Visibility DrawerVisibility => _isExpanded ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility MultiWinButtonVisibility => (_snap.Windows.Length > 1 || _snap.Windows.Any(w => w.SingleWindowTargeted))
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        public string MultiWinButtonLabel => _isExpanded
+            ? $"{_snap.Windows.Length} 窗 ▴"
+            : $"{_snap.Windows.Length} 窗 ▾";
+
+        public Visibility DrawerVisibility => (_isExpanded && _snap.Windows.Length > 0)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         public bool HideTaskbar => _snap.Rule?.HideTaskbar ?? true;
         public bool HideSwitcher => _snap.Rule?.HideSwitcher ?? true;
         public bool HideTray => _snap.Rule?.HideTray ?? true;
-        public bool IncludeCompanions => _snap.Rule?.IncludeFolderCompanions ?? true;
         public bool MuteAudio => _snap.Rule?.MuteAudio ?? false;
 
         public bool GhostEnabled => _snap.Rule?.GhostEnabled ?? false;
         public bool GhostClickThrough => _snap.Rule?.GhostClickThrough ?? false;
+        public Visibility GhostStripVisibility => (IsStealthChecked && GhostEnabled) ? Visibility.Visible : Visibility.Collapsed;
+
         public double GhostOpacity
         {
             get => _snap.Rule?.GhostOpacity ?? 215;
@@ -880,14 +804,12 @@ public partial class MainWindow : Window
                     _snap.Rule.GhostOpacity = (byte)Math.Clamp((int)Math.Round(value), 65, 255);
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(GhostOpacityPercent));
-                    OnPropertyChanged(nameof(GhostBadgeText));
                 }
             }
         }
 
         public string GhostOpacityPercent => $"{(int)Math.Round((_snap.Rule?.GhostOpacity ?? 215) / 255.0 * 100)}%";
 
-        public Visibility WindowsSectionVisibility => _snap.Windows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         public WindowRowViewModel[] Windows => _snap.Windows.Select(w => new WindowRowViewModel(w, IsStealthChecked)).ToArray();
 
         public Visibility OfflineRemoveVisibility => (!_snap.IsRunning && _snap.Rule != null)

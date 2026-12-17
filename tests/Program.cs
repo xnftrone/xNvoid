@@ -180,6 +180,8 @@ internal static class Program
                 p64.Kill();
                 await p64.WaitForExitAsync();
                 await Task.Delay(250);
+                // Re-pin blue reference backdrop to TOPMOST before spawning restarted target above it
+                NativeMethods.SetWindowPos(bgHwnd, -1, 0, 0, 0, 0, NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
 
                 p64 = Process.Start(new ProcessStartInfo(target64) { UseShellExecute = false })!;
                 nint h64Restarted = await WaitForWindowByPidAsync((uint)p64.Id, 4000);
@@ -191,9 +193,9 @@ internal static class Program
                     return a == NativeMethods.WDA_EXCLUDEFROMCAPTURE && !NativeMethods.IsAltTabEligible(h64Restarted);
                 }, 4000);
                 Assert(restartStealthed, "Restarted Target64 did not automatically re-enter stealth!");
-                await Task.Delay(200);
-                int restartLeaks = CountNonMatchingPixels(bgRect.Left + 40, bgRect.Top + 30, 400, 300, refBlue);
-                Assert(restartLeaks == 0, $"Restarted Target64 leaked {restartLeaks} pixels!");
+                await Task.Delay(380);
+                int restartLeaks = CountNonMatchingPixels(bgRect.Left + 40, bgRect.Top + 30, 400, 300, refBlue, out uint sampleLeakColor);
+                Assert(restartLeaks == 0, $"Restarted Target64 leaked {restartLeaks} pixels (sampleRgb=0x{sampleLeakColor:X6})!");
                 Console.WriteLine("[PASS] 5. App close & restart persistence: automatically re-injected & zero-pixel stealthed");
 
                 // ------------------------------------------------------------
@@ -218,9 +220,10 @@ internal static class Program
                 // ------------------------------------------------------------
                 // TEST 7: GUI Self-Stealth, Live Mirror & Visual Render Check
                 // ------------------------------------------------------------
+                ctrl.UpdateAppRule(target64, r => { r.GhostEnabled = true; r.GhostClickThrough = true; });
                 var gui = new MainWindow(ctrl);
                 gui.Show();
-                await Task.Delay(650);
+                await Task.Delay(700);
                 nint guiHwnd = new WindowInteropHelper(gui).Handle;
                 NativeMethods.GetWindowDisplayAffinity(guiHwnd, out uint guiAff);
                 Assert(guiAff == NativeMethods.WDA_EXCLUDEFROMCAPTURE, $"MainWindow self-stealth failed (aff={guiAff})");
@@ -231,6 +234,7 @@ internal static class Program
                 string uiShotPath = Path.Combine(buildDir, "xnvoid-gui-verify.png");
                 SaveWindowRenderPng(gui, uiShotPath);
                 gui.Close();
+                ctrl.UpdateAppRule(target64, r => { r.GhostEnabled = false; r.GhostClickThrough = false; });
                 Console.WriteLine($"[PASS] 7. MainWindow GUI self-stealth (WDA=0x11) & live mirror verified (snapshot: {uiShotPath})");
 
                 // ------------------------------------------------------------
@@ -353,18 +357,25 @@ internal static class Program
         return pixels.Length > 0 ? (pixels[0] & 0x00FFFFFFu) : 0;
     }
 
-    private static int CountNonMatchingPixels(int x, int y, int w, int h, uint expectedRgb24)
+    private static int CountNonMatchingPixels(int x, int y, int w, int h, uint expectedRgb24) =>
+        CountNonMatchingPixels(x, y, w, h, expectedRgb24, out _);
+
+    private static int CountNonMatchingPixels(int x, int y, int w, int h, uint expectedRgb24, out uint firstMismatchRgb)
     {
+        firstMismatchRgb = 0;
         uint[] px = CaptureScreenRegion(x, y, w, h);
         int mismatches = 0;
         foreach (uint c in px)
         {
             uint rgb = c & 0x00FFFFFFu;
-            // Allow +/-2 per channel tolerance for DWM subpixel rounding if any, though solid brush is exact
             int dr = Math.Abs((int)((rgb >> 16) & 0xFF) - (int)((expectedRgb24 >> 16) & 0xFF));
             int dg = Math.Abs((int)((rgb >> 8) & 0xFF) - (int)((expectedRgb24 >> 8) & 0xFF));
             int db = Math.Abs((int)(rgb & 0xFF) - (int)(expectedRgb24 & 0xFF));
-            if (dr > 2 || dg > 2 || db > 2) mismatches++;
+            if (dr > 2 || dg > 2 || db > 2)
+            {
+                if (mismatches == 0) firstMismatchRgb = rgb;
+                mismatches++;
+            }
         }
         return mismatches;
     }
