@@ -19,10 +19,7 @@
 
 <p align="center">
   <a href="assets/xNvoid.mp4?raw=true">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="assets/xNvoid-demo.png">
-      <img src="assets/xNvoid.webp" alt="xNvoid 效果示意：开启记事本隐身后，讲稿只在本机显示。打开提词穿透，隔着讲稿也能给幻灯片翻页。" width="960">
-    </picture>
+    <img src="assets/xNvoid-demo.png" alt="点击观看 xNvoid 宣传片：本机可见，录屏隐身" width="960">
   </a>
   <br>
   <a href="assets/xNvoid.mp4?raw=true">▶ 观看完整宣传片（40 秒 · 1080p · 含音乐）</a> · 新版界面预览
