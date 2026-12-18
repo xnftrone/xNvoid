@@ -19,8 +19,6 @@
 
 https://github.com/user-attachments/assets/0068aeab-45b4-4471-9496-8bfbe0b5ad67
 
-<p align="center">新版界面预览 · 40 秒 · 1080p · 含音乐</p>
-
 ---
 
 ## 快速使用
