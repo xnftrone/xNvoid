@@ -1,16 +1,50 @@
 <div align="center">
 
-# xNvoid
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/xNvoid-dark.svg">
+  <img src="assets/xNvoid-light.svg" alt="xNvoid" width="328">
+</picture>
 
 **Windows 全维录屏应用隐身工作台 · Full-Surface Application Stealth Studio for Screen Recording**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20(2004%2B)%20%7C%20Windows%2011-2563EB?style=flat-square)](#环境与构建)
-[![Arch](https://img.shields.io/badge/Target%20Apps-x64%20%26%20x86%20(WOW64)-059669?style=flat-square)](#核心架构)
+[![Arch](https://img.shields.io/badge/Target%20Apps-x64%20%26%20x86%20(WOW64)-059669?style=flat-square)](#核心架构与进程崩溃自愈)
 [![Runtime](https://img.shields.io/badge/Package-Single--File%20Portable%20EXE-7C3AED?style=flat-square)](#快速使用)
 
 在 **OBS 全屏采集、腾讯会议 / 飞书 / Zoom / Teams 桌面共享、系统截图录屏** 中让指定应用**彻底人间蒸发且看不出任何端倪**——主窗口、DWM 阴影、右键弹窗、底部任务栏、Alt+Tab、分屏贴靠助手、右下角托盘气泡乃至提示音一并抹除，而在你自己的物理显示器上保持 100% 正常可见与丝滑交互。
 
+[快速使用](#快速使用) · [全局热键](#全局热键) · [能力矩阵](#八维无痕能力矩阵) · [核心架构](#核心架构与进程崩溃自愈) · [环境与构建](#环境与构建) · [目录结构](#目录结构)
+
 </div>
+
+<p align="center">
+  <a href="assets/xNvoid.mp4?raw=true">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="assets/xNvoid-demo.png">
+      <img src="assets/xNvoid.webp" alt="xNvoid 效果示意：开启记事本隐身后，讲稿只在本机显示。打开提词穿透，隔着讲稿也能给幻灯片翻页。" width="960">
+    </picture>
+  </a>
+  <br>
+  <a href="assets/xNvoid.mp4?raw=true">▶ 观看完整宣传片（40 秒 · 1080p · 含音乐）</a> · 新版界面预览
+</p>
+
+---
+
+## 快速使用
+
+1. 直接运行单文件 `dist\xNvoid.exe`（无需安装，无任何外部依赖）。
+2. 在中间应用列表中打开目标软件右侧开关，行内会自动展开 **`任务栏` · `切换` · `托盘` · `静音` · `穿透`** 五枚矢量胶囊，直接点击胶囊即可按需开关对应保护层。
+3. 点亮 **`穿透`** 胶囊即可启用置顶半透明悬浮与鼠标点击穿透（下方自动浮现不透明度滑条），边录屏边看资料不抢焦点、不改光标。
+4. 右侧 **「录屏实况」** 面板直连系统 DWM 录屏合成层（无 Win11 黄色采集边框），实况画面里消失的内容，OBS 与会议共享中即 100% 不可见。
+
+### 全局热键
+
+| 快捷键 | 功能说明 |
+| :--- | :--- |
+| `Alt + V`（冲突时自动回退 `Ctrl + Alt + V`） | 随时呼出 / 隐藏 `xNvoid` 工作台（即使开启了自身「藏任务栏 + 藏托盘」，也可按此键或再次双击 `xNvoid.exe` 唤回） |
+| `Alt + Shift + H` | 一键将**当前前台活动窗口**所属软件加入隐身 / 恢复可见 |
+| `Alt + Shift + G` | 全局一键切换所有已隐身软件的 **幽灵鼠标点击穿透** 状态 |
+| `Alt + Shift + R` | 紧急暂停 / 恢复全局隐身总开关 |
 
 ---
 
@@ -44,29 +78,10 @@
 
 ## 核心架构与进程崩溃自愈
 
-```mermaid
-flowchart TB
-    subgraph Studio["dist/xNvoid.exe (单文件便携工作台)"]
-        UI["工业级浅色三栏直控 GUI\n(左轨导航与自身隐匿 · 中栏行内胶囊 · 右侧实况屏)"]
-        Ctrl["StealthController 核心守护\nOut-of-Context WinEventHook + 规则持久化"]
-        Tray["TrayStealthService\nWin11 NotifyIconSettings + 自愈日志"]
-        Audio["AudioMuteService\nWASAPI 进程级会话静音"]
-        Mirror["ScreenMirrorService\nBgr32 DWM 实况录屏监视器 (无黄框)"]
-    end
-
-    UI --> Ctrl
-    Ctrl --> Tray
-    Ctrl --> Audio
-    UI --> Mirror
-
-    Ctrl -- "预置原子控制块 + HWND_MESSAGE 微秒信令" --> Agent64["xNvoid.Agent.x64.dll\n(64位目标进程内无锁化驻留层)"]
-    Ctrl -- "WOW64 桥接器 Helper.x86.exe" --> Agent86["xNvoid.Agent.x86.dll\n(32位目标进程内无锁化驻留层)"]
-
-    Agent64 -. "MsgWait 监听控制器内核 SYNCHRONIZE 句柄\n(<1ms 强杀断连自动还原窗口并 FreeLibrary 自卸载)" .-> Ctrl
-    Agent86 -. "MsgWait 监听控制器内核 SYNCHRONIZE 句柄\n(<1ms 强杀断连自动还原窗口并 FreeLibrary 自卸载)" .-> Ctrl
-```
+![xNvoid 核心架构：主工作台通过控制器管理窗口、托盘和音频，实况预览单独从桌面采集画面。](assets/architecture.svg)
 
 ### 工程级稳定性保障
+
 - **严格单文件免安装**：`xNvoid.Agent.x64.dll`、`xNvoid.Agent.x86.dll`、`xNvoid.Helper.x86.exe` 及 WPF 原生渲染库全部内嵌于唯一单文件 `dist\xNvoid.exe` 中，运行时按 SHA-256 内容寻址解包至 `%LOCALAPPDATA%\xNvoid\runtime\<hash>\`，升级绝不锁文件。
 - **零 Shellcode & 无死锁锁序纪律**：不分配任何 `PAGE_EXECUTE_READWRITE` 可执行远程内存；进程内 `SRWLOCK` 仅保护纯内存哈希读写（`<2μs`），绝不跨 `SetWindowLongPtr` / `SetWindowPos` / COM 调用持锁，从根源消除 UI 线程重入死锁。
 - **外科手术级系统宿主隔离**：对 `explorer.exe` 仅精确作用于 `CabinetWClass` 文件夹窗口（绝不误伤桌面壁纸与系统任务栏）；对 `ApplicationFrameHost.exe` 自动解析子 `CoreWindow` 真实 UWP 进程并按单句柄精准隐身。
@@ -74,41 +89,28 @@ flowchart TB
 
 ---
 
-## 快速使用
-
-1. 直接运行单文件 `dist\xNvoid.exe`（无需安装，无任何外部依赖）。
-2. 在中间应用列表中打开目标软件右侧开关，行内会自动展开 **`任务栏` · `切换` · `托盘` · `静音` · `穿透`** 五枚矢量胶囊，直接点击胶囊即可按需开关对应保护层。
-3. 点亮 **`穿透`** 胶囊即可启用置顶半透明悬浮与鼠标点击穿透（下方自动浮现不透明度滑条），边录屏边看资料不抢焦点、不改光标。
-4. 右侧 **「录屏实况」** 面板直连系统 DWM 录屏合成层（无 Win11 黄色采集边框），实况画面里消失的内容，OBS 与会议共享中即 100% 不可见。
-
-### 全局热键
-
-| 快捷键 | 功能说明 |
-| :--- | :--- |
-| `Alt + V`（冲突时自动回退 `Ctrl + Alt + V`） | 随时呼出 / 隐藏 `xNvoid` 工作台（即使开启了自身「藏任务栏 + 藏托盘」，也可按此键或再次双击 `xNvoid.exe` 唤回） |
-| `Alt + Shift + H` | 一键将**当前前台活动窗口**所属软件加入隐身 / 恢复可见 |
-| `Alt + Shift + G` | 全局一键切换所有已隐身软件的 **幽灵鼠标点击穿透** 状态 |
-| `Alt + Shift + R` | 紧急暂停 / 恢复全局隐身总开关 |
-
----
-
 ## 环境与构建
 
 ### 编译依赖
+
 - Windows 10 (Build 19041 / 2004+) 或 Windows 11 x64
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - Visual Studio 2019 / 2022 C++ Build Tools（包含 MSVC `x64` + `x86` 编译器与 Windows 10/11 SDK）
 
 ### 一键编译单文件发布包
+
 ```bat
 build.cmd
 ```
+
 构建产物位于 `dist\xNvoid.exe`。
 
 ### 运行 9 项端到端自动化实测
+
 ```bat
 tests\run-tests.cmd
 ```
+
 自动化测试会编译真实的 64 位与 32 位外部 Win32 目标进程，逐像素验证：x64 隐身与 DWM 阴影 0 像素泄漏、动态弹窗 0 帧同步拦截、幽灵穿透属性切换、目标进程强杀重启自动重隐身、x86 WOW64 32 位进程隐身、Bento GUI 自隐身与 `Bgr32` 实况监视器非空像素校验、优雅退出还原，以及强杀 `dist\xNvoid.exe` 后的内核句柄断连自愈卸载。
 
 ---
@@ -117,6 +119,7 @@ tests\run-tests.cmd
 
 ```text
 xNvoid/
+├── assets/                 # Logo、工作台预览与架构图
 ├── native/
 │   ├── Agent.cpp           # x64 & x86 同源进程内无锁化零帧隐身与托盘拦截引擎
 │   ├── Helper32.cpp        # 32 位 WOW64 进程零 Shellcode 远程加载桥接器

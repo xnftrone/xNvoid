@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 376" role="img" aria-labelledby="xn-title xn-desc" id="architecture-root">
+  <title id="xn-title">xNvoid 核心架构</title>
+  <desc id="xn-desc">主工作台分别调用规则控制器和桌面采集服务。控制器管理窗口、系统托盘和应用音频，桌面采集为三种实况视图提供画面。</desc>
+  <defs>
+    <marker id="architecture-tip" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto">
+      <path class="tip" d="M0 0L10 5 0 10Z"/>
+    </marker>
+  </defs>
+  <style>
+    .paper { fill: #fbfcfd; }
+    .node { fill: #fff; stroke: #98a8b6; stroke-width: 1.3; }
+    .root { fill: #e7f7ee; stroke: #26815d; stroke-width: 1.5; }
+    .links { fill: none; stroke: #617487; stroke-width: 1.8; marker-end: url(#architecture-tip); }
+    .tip { fill: #617487; }
+    text { font: 600 19px "Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; fill: #1d303d; text-anchor: middle; }
+    .sub { font: 15px Consolas,"Liberation Mono","Microsoft YaHei","PingFang SC",monospace; fill: #475c70; }
+    .main { fill: #13613f; }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #141a21; }
+      .node { fill: #1f2934; stroke: #718499; }
+      .root { fill: #12362c; stroke: #60c299; }
+      .links { stroke: #9bb0c3; }
+      .tip { fill: #9bb0c3; }
+      text { fill: #f3f6fa; }
+      .sub { fill: #bfccda; }
+      .main { fill: #a2ebca; }
+    }
+  </style>
+  <rect class="paper" width="960" height="376" rx="8"/>
+  <g class="links">
+    <path d="M420 96 V116 Q420 124 412 124 H364 Q356 124 356 132 V150"/>
+    <path d="M540 96 V116 Q540 124 548 124 H812 Q820 124 820 132 V150"/>
+    <path d="M292 224 V244 Q292 252 284 252 H140 Q132 252 132 260 V278"/>
+    <path d="M356 224 V278"/>
+    <path d="M420 224 V244 Q420 252 428 252 H572 Q580 252 580 260 V278"/>
+    <path d="M820 224 V278"/>
+  </g>
+  <g transform="translate(480 24)">
+    <rect class="root" x="-144" width="288" height="72" rx="8"/>
+    <text class="main" y="30">xNvoid 主工作台</text>
+    <text class="sub" y="54">MainWindow · WPF</text>
+  </g>
+  <g transform="translate(356 152)">
+    <rect class="node" x="-144" width="288" height="72" rx="8"/>
+    <text y="30">应用规则与状态管理</text>
+    <text class="sub" y="54">StealthController</text>
+  </g>
+  <g transform="translate(820 152)">
+    <rect class="node" x="-116" width="232" height="72" rx="8"/>
+    <text y="30">桌面采集</text>
+    <text class="sub" y="54">ScreenMirrorService</text>
+  </g>
+  <g transform="translate(132 280)">
+    <rect class="node" x="-104" width="208" height="72" rx="8"/>
+    <text y="30">窗口控制与还原</text>
+    <text class="sub" y="54">x64 / x86 原生组件</text>
+  </g>
+  <g transform="translate(356 280)">
+    <rect class="node" x="-104" width="208" height="72" rx="8"/>
+    <text y="30">系统托盘</text>
+    <text class="sub" y="54">TrayStealthService</text>
+  </g>
+  <g transform="translate(580 280)">
+    <rect class="node" x="-104" width="208" height="72" rx="8"/>
+    <text y="30">应用静音</text>
+    <text class="sub" y="54">AudioMuteService</text>
+  </g>
+  <g transform="translate(820 280)">
+    <rect class="node" x="-116" width="232" height="72" rx="8"/>
+    <text y="30">实况预览</text>
+    <text class="sub" y="54">录屏画面</text>
+  </g>
+</svg>
