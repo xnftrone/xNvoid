@@ -17,13 +17,9 @@
 
 </div>
 
-<p align="center">
-  <a href="assets/xNvoid.mp4?raw=true">
-    <img src="assets/xNvoid-demo.png" alt="点击观看 xNvoid 宣传片：本机可见，录屏隐身" width="960">
-  </a>
-  <br>
-  <a href="assets/xNvoid.mp4?raw=true">▶ 观看完整宣传片（40 秒 · 1080p · 含音乐）</a> · 新版界面预览
-</p>
+https://github.com/user-attachments/assets/0068aeab-45b4-4471-9496-8bfbe0b5ad67
+
+<p align="center">新版界面预览 · 40 秒 · 1080p · 含音乐</p>
 
 ---
 
